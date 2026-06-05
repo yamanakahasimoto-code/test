@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>シンプルタイマー</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: 'Courier New', monospace;
+    }
+
+    .container {
+      text-align: center;
+    }
+
+    h1 {
+      color: #e0e0e0;
+      font-size: 1.2rem;
+      letter-spacing: 0.3em;
+      margin-bottom: 2rem;
+      text-transform: uppercase;
+    }
+
+    .display {
+      font-size: 5rem;
+      color: #00d4ff;
+      letter-spacing: 0.05em;
+      margin-bottom: 2.5rem;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    }
+
+    .buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+    }
+
+    button {
+      padding: 0.75rem 2rem;
+      font-size: 1rem;
+      font-family: inherit;
+      border: 2px solid;
+      border-radius: 4px;
+      cursor: pointer;
+      letter-spacing: 0.1em;
+      transition: all 0.15s;
+      background: transparent;
+    }
+
+    #startStop {
+      border-color: #00d4ff;
+      color: #00d4ff;
+    }
+
+    #startStop:hover {
+      background: #00d4ff;
+      color: #1a1a2e;
+    }
+
+    #startStop.running {
+      border-color: #ff6b6b;
+      color: #ff6b6b;
+    }
+
+    #startStop.running:hover {
+      background: #ff6b6b;
+      color: #1a1a2e;
+    }
+
+    #reset {
+      border-color: #888;
+      color: #888;
+    }
+
+    #reset:hover {
+      border-color: #e0e0e0;
+      color: #e0e0e0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>タイマー</h1>
+    <div class="display" id="display">00:00:00</div>
+    <div class="buttons">
+      <button id="startStop">スタート</button>
+      <button id="reset">リセット</button>
+    </div>
+  </div>
+
+  <script>
+    let elapsed = 0;
+    let intervalId = null;
+
+    const display = document.getElementById('display');
+    const startStop = document.getElementById('startStop');
+    const reset = document.getElementById('reset');
+
+    function format(ms) {
+      const total = Math.floor(ms / 1000);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+    }
+
+    startStop.addEventListener('click', () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+        startStop.textContent = 'スタート';
+        startStop.classList.remove('running');
+      } else {
+        const start = Date.now() - elapsed;
+        intervalId = setInterval(() => {
+          elapsed = Date.now() - start;
+          display.textContent = format(elapsed);
+        }, 100);
+        startStop.textContent = 'ストップ';
+        startStop.classList.add('running');
+      }
+    });
+
+    reset.addEventListener('click', () => {
+      clearInterval(intervalId);
+      intervalId = null;
+      elapsed = 0;
+      display.textContent = '00:00:00';
+      startStop.textContent = 'スタート';
+      startStop.classList.remove('running');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# 環境変数ファイル - 絶対にコミットしないこと
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+*.env
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

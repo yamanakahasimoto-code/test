@@ -3,143 +3,396 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>シンプルタイマー</title>
+  <title>好きな食事アンケート</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     body {
-      display: flex;
-      justify-content: center;
-      align-items: center;
       min-height: 100vh;
-      background: #1a1a2e;
-      font-family: 'Courier New', monospace;
+      background: linear-gradient(135deg, #fdf6ee 0%, #fde8d8 100%);
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
 
-    .container {
-      text-align: center;
+    .card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 48px 40px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08);
     }
+
+    .icon { font-size: 3rem; text-align: center; margin-bottom: 12px; }
 
     h1 {
-      color: #e0e0e0;
-      font-size: 1.2rem;
-      letter-spacing: 0.3em;
-      margin-bottom: 2rem;
-      text-transform: uppercase;
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 6px;
     }
 
-    .display {
-      font-size: 5rem;
-      color: #00d4ff;
-      letter-spacing: 0.05em;
-      margin-bottom: 2.5rem;
-      text-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    .subtitle {
+      text-align: center;
+      color: #999;
+      font-size: 0.875rem;
+      margin-bottom: 36px;
     }
 
-    .buttons {
+    .options {
       display: flex;
-      gap: 1rem;
-      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 28px;
     }
 
-    button {
-      padding: 0.75rem 2rem;
+    .option-btn {
+      display: flex;
+      align-items: center;
+      padding: 18px 20px;
+      border: 2px solid #ebebeb;
+      border-radius: 14px;
+      cursor: pointer;
+      background: #fafafa;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      gap: 14px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .option-btn:hover {
+      border-color: #e85d26;
+      background: #fff9f6;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(232, 93, 38, 0.12);
+    }
+
+    .option-btn.selected {
+      border-color: #e85d26;
+      background: #fff3ec;
+    }
+
+    .option-btn.selected .option-name { color: #e85d26; }
+
+    .option-emoji { font-size: 2rem; flex-shrink: 0; }
+
+    .option-name {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #333;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: #e85d26;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
       font-size: 1rem;
       font-family: inherit;
-      border: 2px solid;
-      border-radius: 4px;
+      font-weight: 700;
       cursor: pointer;
-      letter-spacing: 0.1em;
-      transition: all 0.15s;
+      transition: all 0.15s ease;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #d45220;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(232, 93, 38, 0.3);
+    }
+
+    .btn-primary:disabled {
+      background: #e0e0e0;
+      color: #bbb;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 13px;
       background: transparent;
+      color: #999;
+      border: 2px solid #e8e8e8;
+      border-radius: 14px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-top: 12px;
     }
 
-    #startStop {
-      border-color: #00d4ff;
-      color: #00d4ff;
+    .btn-secondary:hover { border-color: #bbb; color: #555; }
+
+    .error-msg {
+      color: #dc2626;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 12px;
+      min-height: 20px;
     }
 
-    #startStop:hover {
-      background: #00d4ff;
-      color: #1a1a2e;
+    /* Results */
+    #results { display: none; }
+
+    .results-title {
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 4px;
     }
 
-    #startStop.running {
-      border-color: #ff6b6b;
-      color: #ff6b6b;
+    .results-sub {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #ccc;
+      margin-bottom: 28px;
     }
 
-    #startStop.running:hover {
-      background: #ff6b6b;
-      color: #1a1a2e;
+    .thank-you {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #16a34a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      text-align: center;
+      margin-bottom: 24px;
+      font-weight: 500;
     }
 
-    #reset {
-      border-color: #888;
-      color: #888;
+    .result-row { margin-bottom: 22px; }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
     }
 
-    #reset:hover {
-      border-color: #e0e0e0;
-      color: #e0e0e0;
+    .result-food {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: #333;
+      font-size: 0.95rem;
+    }
+
+    .result-food-emoji { font-size: 1.3rem; }
+
+    .result-stats {
+      font-size: 0.85rem;
+      color: #999;
+      font-weight: 500;
+    }
+
+    .bar-track {
+      height: 10px;
+      background: #f0f0f0;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      background: linear-gradient(90deg, #e85d26, #ff8c42);
+      width: 0;
+      transition: width 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .result-row.winner .result-food { color: #e85d26; }
+
+    .total-votes {
+      text-align: center;
+      color: #ccc;
+      font-size: 0.82rem;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+    }
+
+    .loading {
+      text-align: center;
+      color: #ccc;
+      font-size: 0.9rem;
+      padding: 24px 0;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 36px 24px; border-radius: 20px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>タイマー</h1>
-    <div class="display" id="display">00:00:00</div>
-    <div class="buttons">
-      <button id="startStop">スタート</button>
-      <button id="reset">リセット</button>
+  <div class="card">
+
+    <!-- アンケートフォーム -->
+    <div id="survey">
+      <div class="icon">🍽️</div>
+      <h1>好きな食事アンケート</h1>
+      <p class="subtitle">あなたの好きな食事を選んでください</p>
+
+      <div class="options">
+        <button class="option-btn" data-choice="washoku" onclick="pickOption(this)">
+          <span class="option-emoji">🍱</span>
+          <span class="option-name">和食</span>
+        </button>
+        <button class="option-btn" data-choice="yoshoku" onclick="pickOption(this)">
+          <span class="option-emoji">🍝</span>
+          <span class="option-name">洋食</span>
+        </button>
+        <button class="option-btn" data-choice="chuka" onclick="pickOption(this)">
+          <span class="option-emoji">🥟</span>
+          <span class="option-name">中華</span>
+        </button>
+      </div>
+
+      <button class="btn-primary" id="voteBtn" disabled onclick="submitVote()">
+        投票する
+      </button>
+      <div class="error-msg" id="errorMsg"></div>
+
+      <button class="btn-secondary" onclick="loadResults(false)">
+        結果を見る →
+      </button>
     </div>
+
+    <!-- 結果表示 -->
+    <div id="results">
+      <div class="icon">📊</div>
+      <p class="results-title">アンケート結果</p>
+      <p class="results-sub">投票者の名前は一切公開されません</p>
+
+      <div id="thankYou" class="thank-you" style="display:none">
+        ✅ 投票ありがとうございました！
+      </div>
+
+      <div id="resultContent">
+        <p class="loading">読み込み中...</p>
+      </div>
+
+      <button class="btn-secondary" onclick="backToSurvey()">
+        ← アンケートに戻る
+      </button>
+    </div>
+
   </div>
 
   <script>
-    let elapsed = 0;
-    let intervalId = null;
+    // SUPABASE_URL と SUPABASE_ANON_KEY は公開用キーのため、
+    // クライアント側コードへの埋め込みは Supabase の設計上安全です。
+    // データのアクセス制御は Row Level Security (RLS) ポリシーで行われます。
+    // service_role キーは絶対にコードに含めないでください。
+    const SUPABASE_URL = 'https://ngkgdzgequpmbdkbodch.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5na2dkemdlcXVwbWJka2JvZGNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2NDI1NTAsImV4cCI6MjA5NjIxODU1MH0.W2cSMe3gSKR5NoepmsJ8t8YY8Wx9SG4bne0-m3KW1Mk';
 
-    const display = document.getElementById('display');
-    const startStop = document.getElementById('startStop');
-    const reset = document.getElementById('reset');
+    const { createClient } = supabase;
+    const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    function format(ms) {
-      const total = Math.floor(ms / 1000);
-      const h = Math.floor(total / 3600);
-      const m = Math.floor((total % 3600) / 60);
-      const s = total % 60;
-      return [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
+    const FOODS = [
+      { choice: 'washoku', name: '和食', emoji: '🍱' },
+      { choice: 'yoshoku', name: '洋食', emoji: '🍝' },
+      { choice: 'chuka',   name: '中華', emoji: '🥟' },
+    ];
+
+    let selectedChoice = null;
+
+    function pickOption(btn) {
+      document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedChoice = btn.dataset.choice;
+      document.getElementById('voteBtn').disabled = false;
+      document.getElementById('errorMsg').textContent = '';
     }
 
-    startStop.addEventListener('click', () => {
-      if (intervalId) {
-        clearInterval(intervalId);
-        intervalId = null;
-        startStop.textContent = 'スタート';
-        startStop.classList.remove('running');
-      } else {
-        const start = Date.now() - elapsed;
-        intervalId = setInterval(() => {
-          elapsed = Date.now() - start;
-          display.textContent = format(elapsed);
-        }, 100);
-        startStop.textContent = 'ストップ';
-        startStop.classList.add('running');
-      }
-    });
+    async function submitVote() {
+      if (!selectedChoice) return;
 
-    reset.addEventListener('click', () => {
-      clearInterval(intervalId);
-      intervalId = null;
-      elapsed = 0;
-      display.textContent = '00:00:00';
-      startStop.textContent = 'スタート';
-      startStop.classList.remove('running');
-    });
+      const btn = document.getElementById('voteBtn');
+      btn.disabled = true;
+      btn.textContent = '送信中...';
+      document.getElementById('errorMsg').textContent = '';
+
+      try {
+        const { error } = await db.from('votes').insert({ food_choice: selectedChoice });
+        if (error) throw error;
+        await loadResults(true);
+      } catch (err) {
+        document.getElementById('errorMsg').textContent =
+          'エラーが発生しました。しばらくしてから再度お試しください。';
+        btn.disabled = false;
+        btn.textContent = '投票する';
+      }
+    }
+
+    async function loadResults(justVoted) {
+      document.getElementById('survey').style.display = 'none';
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('thankYou').style.display = justVoted ? 'block' : 'none';
+      document.getElementById('resultContent').innerHTML = '<p class="loading">読み込み中...</p>';
+
+      try {
+        const { data, error } = await db.from('votes').select('food_choice');
+        if (error) throw error;
+
+        const counts = { washoku: 0, yoshoku: 0, chuka: 0 };
+        (data || []).forEach(row => {
+          if (counts[row.food_choice] !== undefined) counts[row.food_choice]++;
+        });
+
+        const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+        const maxCount = Math.max(...Object.values(counts));
+
+        const html = FOODS.map(f => {
+          const count = counts[f.choice];
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          const isWinner = count === maxCount && maxCount > 0;
+          return `
+            <div class="result-row${isWinner ? ' winner' : ''}">
+              <div class="result-header">
+                <span class="result-food">
+                  <span class="result-food-emoji">${f.emoji}</span>
+                  ${f.name}
+                </span>
+                <span class="result-stats">${count}票 &nbsp;${pct}%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" data-pct="${pct}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('resultContent').innerHTML =
+          html + `<p class="total-votes">合計 ${total} 票</p>`;
+
+        setTimeout(() => {
+          document.querySelectorAll('.bar-fill').forEach(bar => {
+            bar.style.width = bar.dataset.pct + '%';
+          });
+        }, 50);
+
+      } catch (err) {
+        document.getElementById('resultContent').innerHTML =
+          '<p class="error-msg">結果の読み込みに失敗しました。</p>';
+      }
+    }
+
+    function backToSurvey() {
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('survey').style.display = 'block';
+    }
   </script>
 </body>
 </html>
